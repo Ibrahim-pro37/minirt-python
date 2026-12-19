@@ -45,3 +45,17 @@ def test_phong() -> None:
     p, n = ZERO[None, :], UP[None, :]
     np.testing.assert_allclose(shade(scene, p, n, p, n, True), 0.5)
     np.testing.assert_allclose(shade(scene, p, n, p, n), 0)
+
+
+def test_independent_lights() -> None:
+    red = Light(3 * UP, 1.0, np.array([1.0, 0.0, 0.0]))
+    blue = Light(np.array([3.0, 3.0, 0.0]), 1.0, np.array([0.0, 0.0, 1.0]))
+    scene = Scene(Ambient(0.0, WHITE), Camera(UP, -UP, 60), [red, blue], [])
+    p, n = ZERO[None, :], UP[None, :]
+    np.testing.assert_allclose(
+        shade(scene, p, n, WHITE[None, :], n), [[1, 0, 1 / np.sqrt(2)]]
+    )
+    scene.objects.append(Sphere(UP * 1.5, 0.4, WHITE))
+    np.testing.assert_allclose(
+        shade(scene, p, n, WHITE[None, :], n), [[0, 0, 1 / np.sqrt(2)]]
+    )

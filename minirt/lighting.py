@@ -29,14 +29,16 @@ def shade(
     """view направлен от точки к наблюдателю."""
     ambient = scene.ambient
     result = colors * (ambient.ratio * ambient.color)
-    light = scene.lights[0]
-    direction = normalize(light.position - points)
-    cosine = dot(normals, direction)
-    visible = (cosine > 0) & ~in_shadow(points, normals, light.position, scene.objects)
-    intensity = np.where(visible, cosine, 0.0)[:, None]
-    result += colors * intensity * (light.brightness * light.color)
-    if specular:
-        halfway = normalize(direction + view)
-        gloss = 0.5 * np.maximum(0.0, dot(normals, halfway)) ** 32
-        result += np.where(visible, gloss, 0.0)[:, None] * (light.brightness * light.color)
+    for light in scene.lights:
+        direction = normalize(light.position - points)
+        cosine = dot(normals, direction)
+        visible = (cosine > 0) & ~in_shadow(points, normals, light.position, scene.objects)
+        intensity = np.where(visible, cosine, 0.0)[:, None]
+        result += colors * intensity * (light.brightness * light.color)
+        if specular:
+            halfway = normalize(direction + view)
+            gloss = 0.5 * np.maximum(0.0, dot(normals, halfway)) ** 32
+            result += np.where(visible, gloss, 0.0)[:, None] * (
+                light.brightness * light.color
+            )
     return np.clip(result, 0.0, 1.0)
