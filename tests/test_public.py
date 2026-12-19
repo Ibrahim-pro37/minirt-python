@@ -59,3 +59,12 @@ def test_camera_center() -> None:
 
     camera = parse_scene(SCENES / "three.rt").camera
     np.testing.assert_allclose(camera_rays(camera, 3, 3)[1, 1], camera.direction)
+
+
+def test_frame() -> None:
+    from minirt.render import render
+
+    image = render(parse_scene(SCENES / "three.rt"), 120, 90)
+    assert image.shape == (90, 120, 3) and image.dtype == np.uint8
+    assert not image[0].any()
+    assert image[-1].min() > 40
