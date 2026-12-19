@@ -82,6 +82,9 @@ def parse_scene_text(text: str) -> Scene:
         tag, *fields = tokens
         if tag not in FIELDS:
             raise SceneFormatError(line, f"неизвестный элемент {tag}")
+        checker = tag in {"sp", "pl", "cy"} and fields[-1:] == ["checker"]
+        if checker:
+            fields.pop()
         if len(fields) != FIELDS[tag]:
             raise SceneFormatError(
                 line,
@@ -107,14 +110,16 @@ def parse_scene_text(text: str) -> Scene:
         if tag == "L":
             lights.append(Light(point, ratio(fields[1], "источника", line), rgb))
         elif tag == "sp":
-            objects.append(Sphere(point, positive(fields[1], "диаметр", line) / 2, rgb))
+            objects.append(
+                Sphere(point, positive(fields[1], "диаметр", line) / 2, rgb, checker)
+            )
         elif tag == "pl":
-            objects.append(Plane(point, vector(fields[1], line, unit=True), rgb))
+            objects.append(Plane(point, vector(fields[1], line, unit=True), rgb, checker))
         else:
             axis = vector(fields[1], line, unit=True)
             radius = positive(fields[2], "диаметр", line) / 2
             height = positive(fields[3], "высота", line)
-            objects.append(Cylinder(point, axis, radius, height, rgb))
+            objects.append(Cylinder(point, axis, radius, height, rgb, checker))
     end = len(lines) + 1
     if ambient is None:
         raise SceneFormatError(end, "отсутствует элемент A")
