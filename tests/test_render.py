@@ -35,3 +35,11 @@ def test_inside_sphere() -> None:
         "A 0 0,0,0\nC 0,0,0 0,0,1 70\nL 0,0,0 1 255,255,255\nsp 0,0,0 6 255,255,255"
     )
     assert render(scene, 7, 5).min() == 255
+
+
+def test_processes_match() -> None:
+    scene = parse_scene_text(
+        BASE + "sp 0,0,3 2 255,255,255\npl 0,-1,0 0,1,0 143,63,92 checker"
+    )
+    im = render(scene, 33, 25, samples=2, workers=2)
+    np.testing.assert_array_equal(im, render(scene, 33, 25, samples=2))

@@ -37,6 +37,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--samples", type=positive, default=1, metavar="N", help="N на N лучей на пиксель"
     )
+    parser.add_argument(
+        "--workers",
+        type=positive,
+        default=1,
+        metavar="K",
+        help="число процессов для расчёта полос",
+    )
     args = parser.parse_args(argv)
     if args.out and args.out.suffix.lower() != ".png":
         parser.error("--out требует расширение .png")
@@ -44,7 +51,12 @@ def main(argv: list[str] | None = None) -> int:
         scene = parse_scene(args.scene)
         start = perf_counter()
         image = render(
-            scene, args.width, args.height, specular=args.specular, samples=args.samples
+            scene,
+            args.width,
+            args.height,
+            specular=args.specular,
+            samples=args.samples,
+            workers=args.workers,
         )
         elapsed = perf_counter() - start
         if args.out:
