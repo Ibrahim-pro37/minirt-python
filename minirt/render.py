@@ -9,7 +9,7 @@ from .scene import Image, Scene, Vec
 from .vectors import dot
 
 
-def trace(scene: Scene, directions: Vec) -> Vec:
+def trace(scene: Scene, directions: Vec, specular: bool = False) -> Vec:
     origins = np.broadcast_to(scene.camera.position, directions.shape)
     t, index = closest_hit(origins, directions, scene.objects)
     pixels = np.zeros_like(directions)
@@ -28,11 +28,13 @@ def trace(scene: Scene, directions: Vec) -> Vec:
         normals[mask] = normal_at(obj, points[mask])
         colors[mask] = obj.color
     normals[dot(normals, d) > 0] *= -1
-    pixels[hit] = shade(scene, points, normals, colors, -d)
+    pixels[hit] = shade(scene, points, normals, colors, -d, specular)
     return pixels
 
 
-def render(scene: Scene, width: int = 800, height: int = 600) -> Image:
+def render(
+    scene: Scene, width: int = 800, height: int = 600, *, specular: bool = False
+) -> Image:
     rays = camera_rays(scene.camera, width, height)
-    rgb = trace(scene, rays.reshape(-1, 3))
+    rgb = trace(scene, rays.reshape(-1, 3), specular)
     return np.rint(rgb.reshape(height, width, 3) * 255).astype(np.uint8)

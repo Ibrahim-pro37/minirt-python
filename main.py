@@ -33,13 +33,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--height", type=positive, default=600, help="высота (600)")
     parser.add_argument("--out", type=Path, help="сохранить PNG")
     parser.add_argument("--no-window", action="store_true", help="не открывать окно")
+    parser.add_argument("--specular", action="store_true", help="добавить зеркальные блики")
     args = parser.parse_args(argv)
     if args.out and args.out.suffix.lower() != ".png":
         parser.error("--out требует расширение .png")
     try:
         scene = parse_scene(args.scene)
         start = perf_counter()
-        image = render(scene, args.width, args.height)
+        image = render(scene, args.width, args.height, specular=args.specular)
         elapsed = perf_counter() - start
         if args.out:
             Image.fromarray(image).save(args.out, format="PNG")
