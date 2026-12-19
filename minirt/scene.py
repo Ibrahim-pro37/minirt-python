@@ -34,6 +34,7 @@ class Sphere:
     center: Vec
     radius: float
     color: Vec
+    checker: bool = False
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class Plane:
     point: Vec
     normal: Vec
     color: Vec
+    checker: bool = False
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,7 @@ class Cylinder:
     radius: float
     height: float
     color: Vec
+    checker: bool = False
 
 
 Object = Sphere | Plane | Cylinder
