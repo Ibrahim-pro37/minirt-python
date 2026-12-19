@@ -32,6 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--width", type=positive, default=800, help="ширина (800)")
     parser.add_argument("--height", type=positive, default=600, help="высота (600)")
     parser.add_argument("--out", type=Path, help="сохранить PNG")
+    parser.add_argument("--no-window", action="store_true", help="не открывать окно")
     args = parser.parse_args(argv)
     if args.out and args.out.suffix.lower() != ".png":
         parser.error("--out требует расширение .png")
@@ -43,6 +44,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.out:
             Image.fromarray(image).save(args.out, format="PNG")
         print(f"render {args.width}x{args.height}: {elapsed:.4f} s", file=sys.stderr)
+        if not args.no_window:
+            from minirt.window import show_image
+
+            show_image(image, f"miniRT — {args.scene.name} — {elapsed:.3f} s")
     except (
         OSError,
         RtError,
