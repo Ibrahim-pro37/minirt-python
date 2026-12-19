@@ -1,20 +1,58 @@
+"""Запуск miniRT из командной строки."""
+
 import argparse
 import sys
 from pathlib import Path
+from time import perf_counter
+from typing import NoReturn
+
+from PIL import Image
 
 from minirt.errors import RtError
 from minirt.parser import parse_scene
+from minirt.render import render
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="miniRT — проверка файла сцены")
-    parser.add_argument("scene", type=Path)
-    args = parser.parse_args()
+class Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        self.print_help(sys.stderr)
+        self.exit(2, f"\n{self.prog}: {message}\n")
+
+
+def positive(value: str) -> int:
+    n = int(value)
+    if n <= 0:
+        raise argparse.ArgumentTypeError("требуется положительное целое число")
+    return n
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = Parser(description="miniRT — трассировка лучей", allow_abbrev=False)
+    parser.add_argument("scene", type=Path, help="путь к файлу .rt")
+    parser.add_argument("--width", type=positive, default=800, help="ширина (800)")
+    parser.add_argument("--height", type=positive, default=600, help="высота (600)")
+    parser.add_argument("--out", type=Path, help="сохранить PNG")
+    args = parser.parse_args(argv)
+    if args.out and args.out.suffix.lower() != ".png":
+        parser.error("--out требует расширение .png")
     try:
         scene = parse_scene(args.scene)
-        print(f"Объекты: {len(scene.objects)}, источники: {len(scene.lights)}")
-    except (OSError, RtError) as exc:
-        print(f"Error\n{exc}", file=sys.stderr)
+        start = perf_counter()
+        image = render(scene, args.width, args.height)
+        elapsed = perf_counter() - start
+        if args.out:
+            Image.fromarray(image).save(args.out, format="PNG")
+        print(f"render {args.width}x{args.height}: {elapsed:.4f} s", file=sys.stderr)
+    except (
+        OSError,
+        RtError,
+        ValueError,
+        ArithmeticError,
+        MemoryError,
+        RuntimeError,
+        ImportError,
+    ) as exc:
+        print(f"Error\n{exc or type(exc).__name__}", file=sys.stderr)
         return 1
     return 0
 

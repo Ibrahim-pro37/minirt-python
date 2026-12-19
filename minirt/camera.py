@@ -12,8 +12,8 @@ def camera_basis(direction: Vec) -> tuple[Vec, Vec, Vec]:
     """Базис в порядке forward, right, up."""
     forward = normalize(direction)
     world_up = [0.0, 1.0, 0.0] if forward[0] != 0 or forward[2] != 0 else [0.0, 0.0, 1.0]
-    right = normalize(np.cross(world_up, forward))
-    return forward, right, np.cross(forward, right)
+    right = normalize(np.cross(world_up, forward).astype(np.float64))
+    return forward, right, np.cross(forward, right).astype(np.float64)
 
 
 def camera_rays(
