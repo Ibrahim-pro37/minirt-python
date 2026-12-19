@@ -58,3 +58,30 @@ def test_bad_flags(args: list[str], capsys: pytest.CaptureFixture[str]) -> None:
         main(args)
     assert exc.value.code == 2
     assert "--no-window" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flag", ["--samples", "--workers"])
+def test_negative_options(flag: str) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["test.rt", flag, "-2"])
+    assert exc.value.code == 2
+
+
+def test_output_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    out = tmp_path / "absent" / "frame.png"
+    assert (
+        main(
+            [
+                str(SCENES / "three.rt"),
+                "--width",
+                "12",
+                "--height",
+                "9",
+                "--out",
+                str(out),
+                "--no-window",
+            ]
+        )
+        == 1
+    )
+    assert capsys.readouterr().err.startswith("Error\n")

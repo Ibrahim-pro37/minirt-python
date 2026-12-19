@@ -34,7 +34,7 @@ def test_inside_sphere() -> None:
     scene = parse_scene_text(
         "A 0 0,0,0\nC 0,0,0 0,0,1 70\nL 0,0,0 1 255,255,255\nsp 0,0,0 6 255,255,255"
     )
-    assert render(scene, 7, 5).min() == 255
+    np.testing.assert_array_equal(render(scene, 7, 5), 255)
 
 
 def test_processes_match() -> None:
