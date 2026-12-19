@@ -9,7 +9,7 @@ from minirt.vectors import dot, normalize
 def test_vectors() -> None:
     v = np.array([[3.0, 0.0, 4.0], [0.0, 0.0, 0.0]])
     np.testing.assert_allclose(dot(v, v), [25, 0])
-    np.testing.assert_allclose(normalize(v), [[0.6, 0, 0.8], [0, 0, 0]])
+    np.testing.assert_allclose(normalize(v), np.array([[0.6, 0, 0.8], [0, 0, 0]]))
 
 
 @pytest.mark.parametrize("direction", [[0, 0, 1], [0, -1, 0], [0, 1, 0], [1, 0.2, -0.4]])
