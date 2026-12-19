@@ -1,5 +1,8 @@
 """Пакетная трассировка и сборка RGB-кадра."""
 
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+
 import numpy as np
 
 from .camera import camera_rays
@@ -38,6 +41,33 @@ def trace(scene: Scene, directions: Vec, specular: bool = False) -> Vec:
     return pixels
 
 
+def _stripe(
+    bounds: tuple[int, int],
+    *,
+    scene: Scene,
+    width: int,
+    height: int,
+    specular: bool,
+    samples: int,
+) -> Image:
+    start, stop = bounds
+    total = np.zeros((stop - start, width, 3))
+    for j in range(samples):
+        for i in range(samples):
+            rays = camera_rays(
+                scene.camera,
+                width,
+                height,
+                start=start,
+                stop=stop,
+                dx=(i + 0.5) / samples,
+                dy=(j + 0.5) / samples,
+            )
+            rgb = trace(scene, rays.reshape(-1, 3), specular)
+            total += rgb.reshape(total.shape)
+    return np.rint(total * (255 / (samples * samples))).astype(np.uint8)
+
+
 def render(
     scene: Scene,
     width: int = 800,
@@ -45,15 +75,17 @@ def render(
     *,
     specular: bool = False,
     samples: int = 1,
+    workers: int = 1,
 ) -> Image:
-    if min(width, height, samples) < 1:
-        raise ValueError("размеры и число выборок должны быть положительными")
-    total = np.zeros((height, width, 3))
-    for j in range(samples):
-        for i in range(samples):
-            rays = camera_rays(
-                scene.camera, width, height, dx=(i + 0.5) / samples, dy=(j + 0.5) / samples
-            )
-            rgb = trace(scene, rays.reshape(-1, 3), specular)
-            total += rgb.reshape(height, width, 3)
-    return np.rint(total * (255 / (samples * samples))).astype(np.uint8)
+    """Считаем полосами для ограничения памяти. map сохраняет порядок строк."""
+    if min(width, height, samples, workers) < 1:
+        raise ValueError("размеры, число выборок и процессов должны быть положительными")
+    rows = max(1, min(32000 // width, height // workers))
+    bounds = [(y, min(y + rows, height)) for y in range(0, height, rows)]
+    draw = partial(
+        _stripe, scene=scene, width=width, height=height, specular=specular, samples=samples
+    )
+    if workers == 1:
+        return np.concatenate([draw(b) for b in bounds], axis=0)
+    with ProcessPoolExecutor(max_workers=min(len(bounds), workers)) as pool:
+        return np.concatenate(list(pool.map(draw, bounds)), axis=0)
