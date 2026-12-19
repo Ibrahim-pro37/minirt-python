@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 
 from .errors import SceneFormatError
-from .scene import Ambient, Camera, Cylinder, Light, Object, Plane, Scene, Sphere, Vec
+from .scene import Ambient, Camera, Cone, Cylinder, Light, Object, Plane, Scene, Sphere, Vec
 
-FIELDS = {"A": 2, "C": 3, "L": 3, "sp": 3, "pl": 3, "cy": 5}
+FIELDS = {"A": 2, "C": 3, "L": 3, "sp": 3, "pl": 3, "cy": 5, "co": 5}
 NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
@@ -82,7 +82,7 @@ def parse_scene_text(text: str) -> Scene:
         tag, *fields = tokens
         if tag not in FIELDS:
             raise SceneFormatError(line, f"неизвестный элемент {tag}")
-        checker = tag in {"sp", "pl", "cy"} and fields[-1:] == ["checker"]
+        checker = tag in {"sp", "pl", "cy", "co"} and fields[-1:] == ["checker"]
         if checker:
             fields.pop()
         if len(fields) != FIELDS[tag]:
@@ -119,7 +119,10 @@ def parse_scene_text(text: str) -> Scene:
             axis = vector(fields[1], line, unit=True)
             radius = positive(fields[2], "диаметр", line) / 2
             height = positive(fields[3], "высота", line)
-            objects.append(Cylinder(point, axis, radius, height, rgb, checker))
+            if tag == "cy":
+                objects.append(Cylinder(point, axis, radius, height, rgb, checker))
+            else:
+                objects.append(Cone(point, axis, radius, height, rgb, checker))
     end = len(lines) + 1
     if ambient is None:
         raise SceneFormatError(end, "отсутствует элемент A")

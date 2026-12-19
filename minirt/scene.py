@@ -55,7 +55,17 @@ class Cylinder:
     checker: bool = False
 
 
-Object = Sphere | Plane | Cylinder
+@dataclass(frozen=True)
+class Cone:
+    apex: Vec
+    axis: Vec
+    radius: float
+    height: float
+    color: Vec
+    checker: bool = False
+
+
+Object = Sphere | Plane | Cylinder | Cone
 
 
 @dataclass(frozen=True)

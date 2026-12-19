@@ -3,7 +3,7 @@
 import numpy as np
 from numpy.typing import NDArray
 
-from .scene import Cylinder, Object, Plane, Sphere, Vec
+from .scene import Cone, Cylinder, Object, Plane, Sphere, Vec
 from .vectors import dot, normalize
 
 EPS = 1e-4
@@ -34,6 +34,9 @@ def _roots(a: Vec, b: Vec, c: Vec) -> tuple[Vec, Vec]:
     denom = np.where(valid, a, 1.0)
     first = np.where(valid, (-b - root) / denom, np.inf)
     second = np.where(valid, (-b + root) / denom, np.inf)
+    # У конуса луч может быть параллелен образующей, тогда уравнение линейно.
+    linear = (np.abs(a) <= PARALLEL) & (np.abs(b) > PARALLEL)
+    first = np.where(linear, -c / (2 * np.where(linear, b, 1.0)), first)
     return first, second
 
 
@@ -73,11 +76,33 @@ def cylinder_normal(obj: Cylinder, points: Vec) -> Vec:
     return np.where(on_cap[..., None], np.sign(m)[..., None] * obj.axis, normalize(radial))
 
 
+def intersect_cone(origins: Vec, directions: Vec, obj: Cone) -> Vec:
+    """Радиус на высоте m от вершины равен m * r / h."""
+    m, v = _split(origins - obj.apex, obj.axis)
+    dm, d = _split(directions, obj.axis)
+    k = (obj.radius / obj.height) ** 2
+    roots = _roots(dot(d, d) - k * dm * dm, dot(d, v) - k * m * dm, dot(v, v) - k * m * m)
+    t0 = _bounded(roots[0], m, dm, 0.0, obj.height)
+    t1 = _bounded(roots[1], m, dm, 0.0, obj.height)
+    base = _disk(v, d, m, dm, obj.height, obj.radius)
+    return np.asarray(np.minimum(np.minimum(t0, t1), base), dtype=np.float64)
+
+
+def cone_normal(obj: Cone, points: Vec) -> Vec:
+    m, radial = _split(points - obj.apex, obj.axis)
+    gradient = radial - (obj.radius / obj.height) ** 2 * m[..., None] * obj.axis
+    # В вершине нормаль неоднозначна. Для осевого луча берём направление к вершине.
+    side = np.where((np.abs(m) < 1e-12)[..., None], -obj.axis, normalize(gradient))
+    return np.where((np.abs(m - obj.height) <= 1e-8)[..., None], obj.axis, side)
+
+
 def intersect(origins: Vec, directions: Vec, obj: Object) -> Vec:
     if isinstance(obj, Sphere):
         return intersect_sphere(origins, directions, obj)
     if isinstance(obj, Plane):
         return intersect_plane(origins, directions, obj)
+    if isinstance(obj, Cone):
+        return intersect_cone(origins, directions, obj)
     return intersect_cylinder(origins, directions, obj)
 
 
@@ -86,6 +111,8 @@ def normal_at(obj: Object, points: Vec) -> Vec:
         return normalize(points - obj.center)
     if isinstance(obj, Plane):
         return np.broadcast_to(obj.normal, points.shape)
+    if isinstance(obj, Cone):
+        return cone_normal(obj, points)
     return cylinder_normal(obj, points)
 
 
