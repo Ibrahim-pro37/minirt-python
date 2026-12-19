@@ -44,3 +44,18 @@ def test_comments() -> None:
     )
     np.testing.assert_allclose(s.camera.direction, [0, 0, 1])
     assert not s.objects
+
+
+def test_sphere_front() -> None:
+    from minirt.intersections import intersect_sphere
+
+    sphere = Sphere(np.array([0.0, 0.0, 5.0]), 1.0, np.ones(3))
+    t = intersect_sphere(np.zeros((1, 3)), np.array([[0.0, 0.0, 1.0]]), sphere)
+    np.testing.assert_allclose(t, [4.0])
+
+
+def test_camera_center() -> None:
+    from minirt.camera import camera_rays
+
+    camera = parse_scene(SCENES / "three.rt").camera
+    np.testing.assert_allclose(camera_rays(camera, 3, 3)[1, 1], camera.direction)
