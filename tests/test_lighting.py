@@ -38,3 +38,10 @@ def test_sphere_shadow() -> None:
 
 def test_beyond_light() -> None:
     np.testing.assert_allclose(floor_color(UP, 2), 1)
+
+
+def test_phong() -> None:
+    scene = Scene(Ambient(0.0, WHITE), Camera(UP, -UP, 60), [Light(UP, 1.0, WHITE)], [])
+    p, n = ZERO[None, :], UP[None, :]
+    np.testing.assert_allclose(shade(scene, p, n, p, n, True), 0.5)
+    np.testing.assert_allclose(shade(scene, p, n, p, n), 0)
