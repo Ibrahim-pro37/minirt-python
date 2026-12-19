@@ -39,8 +39,21 @@ def trace(scene: Scene, directions: Vec, specular: bool = False) -> Vec:
 
 
 def render(
-    scene: Scene, width: int = 800, height: int = 600, *, specular: bool = False
+    scene: Scene,
+    width: int = 800,
+    height: int = 600,
+    *,
+    specular: bool = False,
+    samples: int = 1,
 ) -> Image:
-    rays = camera_rays(scene.camera, width, height)
-    rgb = trace(scene, rays.reshape(-1, 3), specular)
-    return np.rint(rgb.reshape(height, width, 3) * 255).astype(np.uint8)
+    if min(width, height, samples) < 1:
+        raise ValueError("размеры и число выборок должны быть положительными")
+    total = np.zeros((height, width, 3))
+    for j in range(samples):
+        for i in range(samples):
+            rays = camera_rays(
+                scene.camera, width, height, dx=(i + 0.5) / samples, dy=(j + 0.5) / samples
+            )
+            rgb = trace(scene, rays.reshape(-1, 3), specular)
+            total += rgb.reshape(height, width, 3)
+    return np.rint(total * (255 / (samples * samples))).astype(np.uint8)
