@@ -68,3 +68,25 @@ def test_frame() -> None:
     assert image.shape == (90, 120, 3) and image.dtype == np.uint8
     assert not image[0].any()
     assert image[-1].min() > 40
+
+
+def test_cylinder_cap() -> None:
+    from minirt.intersections import intersect_cylinder, normal_at
+
+    obj = Cylinder(np.zeros(3), np.array([0.0, 1.0, 0.0]), 1.0, 2.0, np.ones(3))
+    start = np.array([[0.0, 3.0, 0.0]])
+    direction = np.array([[0.0, -1.0, 0.0]])
+    t = intersect_cylinder(start, direction, obj)
+    np.testing.assert_allclose(t, [2.0])
+    np.testing.assert_allclose(normal_at(obj, start + t[:, None] * direction), [[0, 1, 0]])
+
+
+def test_lambert() -> None:
+    from minirt.lighting import shade
+
+    scene = parse_scene_text(
+        "A 0.2 255,255,255\nC 0,1,0 0,-1,0 60\nL 0,5,0 0.8 255,255,255"
+    )
+    normal = np.array([[0.0, 1.0, 0.0]])
+    color = np.array([[0.4, 0.8, 1.0]])
+    np.testing.assert_allclose(shade(scene, np.zeros((1, 3)), normal, color, normal), color)
