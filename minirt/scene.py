@@ -1,4 +1,5 @@
 """Все расстояния в единицах сцены, компоненты цвета в диапазоне 0..1."""
+
 from dataclasses import dataclass
 
 import numpy as np
